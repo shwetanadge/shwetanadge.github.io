@@ -1,10 +1,415 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Shweta Nadge Portfolio</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shweta | AI Engineer</title>
+  <meta name="description" content="Shweta: MSc Data Science, AI & Digital Business student in Berlin. Former DevSecOps engineer building RAG systems, LLM agents and ML projects.">
+  <style>
+    :root {
+      --bg: #fafaf8; --surface: #ffffff; --text: #1d1d1f; --muted: #5f6368;
+      --border: #e4e4e0; --accent: #3b5bdb; --accent-soft: #e8edff; --radius: 14px;
+    }
+    [data-theme="dark"] {
+      --bg: #111214; --surface: #1a1c1f; --text: #ececec; --muted: #9aa0a6;
+      --border: #2a2d31; --accent: #8fa8ff; --accent-soft: #232a45;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.65;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 10; background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    nav ul { display: flex; gap: 20px; list-style: none; font-size: 14px; flex-wrap: wrap; }
+    nav a { color: var(--muted); }
+    nav a:hover { color: var(--text); text-decoration: none; }
+    #theme {
+      background: none; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 14px;
+    }
+
+    /* Hero */
+    .hero { padding: 80px 0 56px; }
+    .hero .tag {
+      display: inline-block; background: var(--accent-soft); color: var(--accent);
+      padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(34px, 6vw, 54px); line-height: 1.12; letter-spacing: -0.02em; margin-bottom: 16px; }
+    .hero p.lead { font-size: 19px; color: var(--muted); max-width: 680px; margin-bottom: 28px; }
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 20px; border-radius: 10px; font-weight: 600; font-size: 15px;
+      border: 1px solid var(--border); color: var(--text); background: var(--surface);
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn:hover { text-decoration: none; opacity: .88; }
+    [data-theme="dark"] .btn.primary { color: #111; }
+
+    /* Sections */
+    section { padding: 48px 0; border-top: 1px solid var(--border); }
+    h2 { font-size: 26px; letter-spacing: -0.01em; margin-bottom: 24px; }
+    h3 { font-size: 18px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+
+    /* About */
+    .about-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; }
+    .facts { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .facts dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-top: 12px; }
+    .facts dt:first-child { margin-top: 0; }
+    .facts dd { font-weight: 500; }
+    .about-grid p + p { margin-top: 14px; }
+
+    /* Timeline */
+    .item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 24px; margin-bottom: 16px;
+    }
+    .item header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+    .item ul { margin: 12px 0 0 20px; }
+    .item li { margin-bottom: 6px; }
+
+    /* Projects */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 22px; display: flex; flex-direction: column; gap: 10px;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .card p { color: var(--muted); font-size: 15px; flex: 1; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600;
+      padding: 3px 10px; border-radius: 999px;
+    }
+    .card .links { font-size: 14px; font-weight: 600; }
+
+    /* Skills */
+    .skills { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .skills .box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .skills h3 { margin-bottom: 12px; font-size: 16px; }
+
+    footer { padding: 40px 0 56px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 14px; }
+    .contact-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; font-size: 16px; }
+
+    @media (max-width: 720px) {
+      .about-grid { grid-template-columns: 1fr; }
+      nav ul { gap: 12px; font-size: 13px; }
+      .hero { padding-top: 48px; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello, I'm Shweta 👋</h1>
-  <p>I build, deploy, and scale AI systems</p>
+
+<nav>
+  <div class="wrap">
+    <ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#skills">Skills</a></li>
+      <li><a href="#publication">Publication</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+    <button id="theme" aria-label="Toggle dark mode">🌙</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Open to Working Student roles · Berlin</span>
+    <h1>Hi, I'm Shweta.<br>I build AI systems that hold up in production.</h1>
+    <p class="lead">
+      MSc student in Data Science, AI &amp; Digital Business in Berlin, with nearly three years of
+      cloud infrastructure experience behind me. I build RAG pipelines, LLM agents and ML projects,
+      and I care about how they're deployed, monitored and evaluated, not only whether they run once.
+    </p>
+    <div class="btns">
+      <a class="btn primary" href="#projects">See my projects</a>
+      <a class="btn" href="https://github.com/shwetanadge" target="_blank" rel="noopener">GitHub</a>
+      <!-- TODO: replace with your real LinkedIn URL -->
+      <a class="btn" href="https://www.linkedin.com/in/YOUR-LINKEDIN-HANDLE" target="_blank" rel="noopener">LinkedIn</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="wrap">
+      <h2>About me</h2>
+      <div class="about-grid">
+        <div>
+          <p>
+            I started my career in cloud infrastructure at Jio Platforms (Reliance), where I spent almost
+            three years on CI/CD, containers and monitoring for production systems on Azure. That work
+            taught me how real software behaves under load, during releases and when something breaks at 2 a.m.
+          </p>
+          <p>
+            I then moved toward AI engineering. I'm now doing my MSc in Data Science, AI &amp; Digital Business
+            at GISMA University of Applied Sciences in Berlin, and building projects around retrieval-augmented
+            generation, tool-using LLM agents and computer vision.
+          </p>
+          <p>
+            My goal is an AI Engineer role where I can combine ML and LLM work with solid engineering:
+            clear evaluation, observability and deployment. Right now I'm looking for a Working Student
+            position in AI / ML engineering in Berlin (around 20 hours a week), with a longer-term aim of a
+            new-grad AI Engineer role after I graduate in July 2027.
+          </p>
+        </div>
+        <aside class="facts">
+          <dl>
+            <dt>Based in</dt><dd>Berlin, Germany</dd>
+            <dt>Studying</dt><dd>MSc Data Science, AI &amp; Digital Business, GISMA University of Applied Sciences</dd>
+            <dt>Graduating</dt><dd>July 2027</dd>
+            <dt>Background</dt><dd>Cloud infrastructure &amp; DevSecOps (2.7 years)</dd>
+            <dt>Focus</dt><dd>RAG, LLM agents, ML engineering</dd>
+            <dt>Languages</dt><dd>English · German (learning, A2 → B1)</dd>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXPERIENCE + EDUCATION -->
+  <section id="experience">
+    <div class="wrap">
+      <h2>Experience</h2>
+
+      <article class="item">
+        <header>
+          <h3>DevSecOps Engineer · Jio Platforms (Reliance)</h3>
+          <span class="muted small">Jul 2022 – Apr 2025</span>
+        </header>
+        <p class="muted small">Cloud infrastructure · Azure</p>
+        <ul>
+          <li>Led setup and configuration of the production environment and implemented blue-green deployments for minimal-downtime updates.</li>
+          <li>Migrated the SIT environment from virtual machines to Azure Kubernetes Service (AKS), provisioning AKS environments with Terraform and deploying daemon sets with custom scripts.</li>
+          <li>Owned CI/CD: production deployments through Azure Pipelines, with branch policies set up in Azure Repos.</li>
+          <li>Configured Azure Key Vault, MySQL and Redis cache for AKS, managed SSL certificate renewals and addressed security findings from vulnerability assessments.</li>
+          <li>Built monitoring and logging: Grafana via Helm charts on AKS, centralised logging with the Loki stack and with ELK, and Azure Monitor alerts for managed services.</li>
+          <li>Set up Istio gateways and a virtual service per microservice for request routing.</li>
+          <li>Worked directly with Microsoft Support on complex issues such as function app failures and API Management disruptions.</li>
+          <li>Automated repetitive tasks and planned, executed and monitored projects against deadlines.</li>
+        </ul>
+      </article>
+
+      <h2 style="margin-top:40px">Education</h2>
+
+      <article class="item">
+        <header>
+          <h3>MSc Data Science, AI &amp; Digital Business · GISMA University of Applied Sciences</h3>
+          <span class="muted small">Berlin · graduating July 2027</span>
+        </header>
+        <p class="muted small" style="margin-top:6px">One-year master's program.</p>
+      </article>
+
+      <article class="item">
+        <header>
+          <h3>Bachelor of Engineering (BE)</h3>
+        </header>
+        <p class="muted small" style="margin-top:6px">
+          Undergraduate research on IoT-based air quality monitoring, published at an IEEE conference (see Publication below).
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section id="projects">
+    <div class="wrap">
+      <h2>Projects</h2>
+      <div class="grid">
+
+        <article class="card">
+          <h3>Contract Sense AI</h3>
+          <div class="chips"><span class="chip">RAG</span><span class="chip">LangGraph</span><span class="chip">MLflow</span></div>
+          <p>
+            A RAG system that analyses contracts and rates clause risk. PDFs are ingested with pdfplumber,
+            chunked, embedded with multilingual-e5-large and stored in ChromaDB. Retrieval combines BM25 and
+            dense search, followed by a CrossEncoder reranker. A two-node LangGraph agent generates answers
+            with Groq-hosted Llama 3.1, every query is logged to SQLite, and MLflow tracks evaluation over
+            20 Q&amp;A pairs. In testing I found the model rating a clause with a large early-termination fee
+            as low risk, and fixed it by prompting it to weigh penalties together with notice periods.
+            The same clause is now flagged as high risk.
+          </p>
+          <span class="links"><a href="https://github.com/shwetanadge/contract-sense-ai" target="_blank" rel="noopener">View on GitHub →</a></span>
+        </article>
+
+        <article class="card">
+          <h3>Research Agent</h3>
+          <div class="chips"><span class="chip">LangChain</span><span class="chip">ReAct</span><span class="chip">Pydantic</span></div>
+          <p>
+            An autonomous research agent built on a ReAct loop. It uses Groq for inference, custom tools
+            defined with LangChain's tool decorator, and Pydantic structured output so responses are
+            validated rather than free text. It checks tool calls and handles tool messages across
+            multiple reasoning steps.
+          </p>
+          <span class="links"><a href="https://github.com/shwetanadge/research-agent" target="_blank" rel="noopener">View on GitHub →</a></span>
+        </article>
+
+        <article class="card">
+          <h3>InferScope</h3>
+          <div class="chips"><span class="chip">LLM inference</span><span class="chip">Python</span></div>
+          <!-- TODO: replace this description with 2-3 lines about what InferScope does and what you used -->
+          <p>
+            An LLM inference project focused on measuring and understanding how models behave when served.
+            See the repository for the full write-up.
+          </p>
+          <span class="links"><a href="https://github.com/shwetanadge/InferScope" target="_blank" rel="noopener">View on GitHub →</a></span>
+        </article>
+
+        <article class="card">
+          <h3>Traffic Sign Recognition</h3>
+          <div class="chips"><span class="chip">Computer Vision</span><span class="chip">CNN</span><span class="chip">GTSRB</span></div>
+          <p>
+            A computer vision project on the GTSRB traffic sign dataset, covering data exploration, a
+            CNN baseline for recognition and a structured approach to evaluation. Built in Jupyter with
+            Python and PyTorch-style workflows.
+          </p>
+          <!-- TODO: add the GitHub link once the repo is public -->
+        </article>
+
+        <article class="card">
+          <h3>WhatsApp Automation with n8n</h3>
+          <div class="chips"><span class="chip">n8n</span><span class="chip">Low-code</span><span class="chip">Automation</span></div>
+          <p>
+            A low-code workflow built in n8n that sends automated WhatsApp messages, showing how
+            quickly I can wire up triggers, APIs and messaging into a working automation.
+          </p>
+        </article>
+
+        <article class="card">
+          <h3>Big Berlin Hack 2026</h3>
+          <div class="chips"><span class="chip">Hackathon</span><span class="chip">Generative AI</span></div>
+          <p>
+            Took part in the {Tech: Europe} Big Berlin Hack (28–29 Nov 2026) with a team on the F13 track,
+            building around a vector-graphics model with Google AI Studio.
+          </p>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- SKILLS -->
+  <section id="skills">
+    <div class="wrap">
+      <h2>Skills</h2>
+      <div class="skills">
+        <div class="box">
+          <h3>AI &amp; ML</h3>
+          <div class="chips">
+            <span class="chip">Python</span><span class="chip">PyTorch</span><span class="chip">RAG</span>
+            <span class="chip">LangChain</span><span class="chip">LangGraph</span><span class="chip">LLM agents</span>
+            <span class="chip">ChromaDB</span><span class="chip">BM25</span><span class="chip">Reranking</span>
+            <span class="chip">Embeddings</span><span class="chip">MLflow</span><span class="chip">Pydantic</span>
+            <span class="chip">Groq</span><span class="chip">Transformers</span>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Cloud &amp; DevOps</h3>
+          <div class="chips">
+            <span class="chip">Azure</span><span class="chip">AKS / Kubernetes</span><span class="chip">Docker</span>
+            <span class="chip">Terraform</span><span class="chip">Helm</span><span class="chip">Istio</span>
+            <span class="chip">Azure Pipelines</span><span class="chip">CI/CD</span><span class="chip">Key Vault</span>
+            <span class="chip">APIM</span>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Monitoring &amp; Data</h3>
+          <div class="chips">
+            <span class="chip">Grafana</span><span class="chip">Loki</span><span class="chip">ELK</span>
+            <span class="chip">Azure Monitor</span><span class="chip">SQL (MySQL, SQLite)</span><span class="chip">Redis</span>
+          </div>
+        </div>
+        <div class="box">
+          <h3>Tools &amp; Other</h3>
+          <div class="chips">
+            <span class="chip">Git / GitHub</span><span class="chip">Jupyter</span><span class="chip">VS Code</span>
+            <span class="chip">n8n</span><span class="chip">Data structures &amp; algorithms</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PUBLICATION -->
+  <section id="publication">
+    <div class="wrap">
+      <h2>Publication</h2>
+      <article class="item">
+        <h3>IoT Based Incident Control System using Air Quality Index Monitoring System</h3>
+        <p class="muted small" style="margin-top:6px">
+          Presented at an IEEE conference on 18–19 November 2022, where it was recognised.
+          Published in IEEE Xplore on 11 April 2023.
+        </p>
+        <p style="margin-top:10px">
+          <a href="https://doi.org/10.1109/ICETEMS56252.2022.10093470" target="_blank" rel="noopener">
+            DOI: 10.1109/ICETEMS56252.2022.10093470 →
+          </a>
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <!-- NOW -->
+  <section id="now">
+    <div class="wrap">
+      <h2>What I'm working on now</h2>
+      <div class="item">
+        <ul style="margin-top:0">
+          <li>Studying transformers, evaluation and LLM inference in depth, and connecting them back to my own projects.</li>
+          <li>Practising data structures and algorithms regularly.</li>
+          <li>Learning German, with a target of A2–B1 during my master's.</li>
+          <li>Studying Berlin AI startups and building projects that address gaps in their products.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer id="contact">
+  <div class="wrap">
+    <h2 style="margin-bottom:16px">Let's talk</h2>
+    <div class="contact-links">
+      <a href="https://github.com/shwetanadge" target="_blank" rel="noopener">GitHub</a>
+      <!-- TODO: replace with your real LinkedIn URL and email -->
+      <a href="https://www.linkedin.com/in/YOUR-LINKEDIN-HANDLE" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="mailto:your.email@example.com">your.email@example.com</a>
+    </div>
+    <p>© <span id="year"></span> Shweta · Berlin</p>
+  </div>
+</footer>
+
+<script>
+  // Theme: remember choice, otherwise follow system setting
+  (function () {
+    var root = document.documentElement, btn = document.getElementById('theme'), saved = null;
+    try { saved = localStorage.getItem('theme'); } catch (e) {}
+    var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    function apply(t) { root.setAttribute('data-theme', t); btn.textContent = t === 'dark' ? '☀️' : '🌙'; }
+    apply(theme);
+    btn.addEventListener('click', function () {
+      theme = theme === 'dark' ? 'light' : 'dark';
+      apply(theme);
+      try { localStorage.setItem('theme', theme); } catch (e) {}
+    });
+    document.getElementById('year').textContent = new Date().getFullYear();
+  })();
+</script>
 </body>
 </html>
