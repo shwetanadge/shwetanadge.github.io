@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>ContractSense — Upload a document, ask it anything</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#17172b; --muted:#5f6470; --faint:#8a8f9c;
+    --lilac:#d6c6f0; --lilac-soft:#efe9fb;
+    --dark:#0b0b18; --app:#14141d; --app2:#1a1a28; --app-line:#2a2a3d;
+    --app-ink:#f2f2f7; --app-muted:#a7a7bd;
+    --violet:#7c5cff; --violet-soft:#efeaff;
+    --line:#e6e6ec; --line2:#d4d4de;
+    --radius:20px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 64px}
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  a{color:var(--violet)}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin:0}
+  h2.sec{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(30px,4.5vw,42px);line-height:1.12;letter-spacing:-.01em;margin:14px 0 12px;text-align:center}
+  h2.sec em{font-style:italic}
+  .sec-sub{max-width:620px;margin:0 auto;text-align:center;color:var(--muted);font-size:17px;line-height:1.6}
+
+  /* floating pill nav */
+  .nav-float{position:sticky;top:14px;z-index:20;display:flex;justify-content:center;padding:0 20px}
+  .topbar{width:100%;max-width:860px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    background:rgba(61,58,160,.92);backdrop-filter:blur(10px);color:#fff;
+    border-radius:999px;padding:10px 10px 10px 18px;box-shadow:0 12px 32px rgba(23,23,43,.25)}
+  .brand{display:flex;align-items:center;gap:10px}
+  .brand-mark{width:34px;height:34px;border-radius:50%;background:#fff;color:#3d3aa0;
+    display:grid;place-items:center;font-family:"Fraunces",serif;font-weight:600;font-size:19px}
+  .brand-name{font-family:"Fraunces",Georgia,serif;font-weight:600;font-size:19px;letter-spacing:.01em}
+  .pill-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;
+    padding:11px 22px;font-weight:700;font-size:15px;border:1px solid transparent;text-decoration:none}
+  .pill-btn.white{background:#fff;color:var(--ink)}
+  .pill-btn.dark{background:rgba(23,23,43,.55);color:#fff;border-color:rgba(255,255,255,.25)}
+  .pill-btn.violet{background:var(--violet);color:#fff}
+  .privacy-pill{display:none}
+
+  /* hero */
+  .hero{padding:72px 0 40px;text-align:center}
+  .hero-kicker{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin:0 0 22px}
+  h1{margin:0;font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:clamp(46px,7.5vw,76px);line-height:1.04;letter-spacing:-.015em}
+  h1 em{font-style:italic}
+  .hero-sub{max-width:640px;margin:26px auto 0;color:var(--muted);font-size:18px;line-height:1.6}
+  .hero-sub strong{color:var(--ink)}
+  .hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+  .disclaimer{display:flex;gap:12px;align-items:flex-start;text-align:left;margin:34px auto 0;max-width:680px;
+    border:1px solid rgba(124,92,255,.4);background:var(--violet-soft);
+    border-radius:14px;padding:14px 16px;font-size:14.5px;line-height:1.55;color:var(--ink)}
+  .disclaimer svg{flex:none;margin-top:1px}
+
+  /* app window mockup (the hero visual) */
+  .app-window{margin-top:48px;background:var(--app);border-radius:22px;overflow:hidden;
+    box-shadow:0 32px 80px rgba(23,23,43,.35),0 4px 16px rgba(23,23,43,.18);text-align:left}
+  .app-chrome{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--app-line)}
+  .app-chrome .dot{width:12px;height:12px;border-radius:50%}
+  .app-chrome .t{margin-left:10px;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--app-muted)}
+  .app-body{padding:22px}
+  @media (max-width:640px){.app-body{padding:16px 14px}}
+
+  /* layout inside app window */
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
+  @media (max-width:920px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--app2);border:1px solid var(--app-line);border-radius:var(--radius);padding:22px;color:var(--app-ink)}
+  .card h2{margin:0 0 6px;font-size:20px;font-weight:700;letter-spacing:-.01em;font-family:"Inter",sans-serif;text-align:left}
+  .card .hint{color:var(--app-muted);font-size:14px;line-height:1.55;margin:0 0 16px}
+  .step-label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--app-muted);margin:0 0 10px}
+  .step-label b{color:var(--violet);font-weight:700}
+  .dropzone{border:2px dashed #3d3d55;border-radius:16px;padding:30px 18px;text-align:center;background:rgba(11,11,24,.45)}
+  .dropzone.drag{border-color:var(--violet);background:rgba(124,92,255,.12)}
+  .dropzone .dz-icon{width:52px;height:52px;margin:0 auto 12px;border-radius:14px;background:var(--app);border:1px solid var(--app-line);display:grid;place-items:center;color:var(--violet)}
+  .dropzone p{margin:0 0 4px;font-weight:700;font-size:16px}
+  .dropzone .dz-small{color:var(--app-muted);font-size:13px;font-weight:500;margin-bottom:16px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;border-radius:999px;border:1px solid transparent;padding:12px 22px;font-weight:700;font-size:15px}
+  .btn-lime{background:#fff;color:var(--ink)}
+  .btn-lime:hover{background:#efeaff}
+  .btn-ghost{background:transparent;border-color:#3d3d55;color:var(--app-ink)}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .status{margin-top:14px;font-size:13.5px;line-height:1.5;color:var(--app-muted);display:none}
+  .status.show{display:block}
+  .status.error{color:#f87171}
+  .status.ok{color:#a3e635}
+  .progress{height:6px;border-radius:99px;background:var(--app-line);overflow:hidden;margin-top:10px;display:none}
+  .progress.show{display:block}
+  .progress i{display:block;height:100%;width:0;background:var(--violet);border-radius:99px;transition:width .2s}
+  .or-row{display:flex;align-items:center;gap:14px;margin:22px 0 16px;color:var(--app-muted);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+  .or-row::before,.or-row::after{content:"";flex:1;height:1px;background:var(--app-line)}
+  .sample-btn{width:100%;text-align:left;background:rgba(11,11,24,.5);border:1px solid var(--app-line);border-radius:14px;padding:16px;color:var(--app-ink);display:block;margin-bottom:12px}
+  .sample-btn:hover{border-color:#4a4a66}
+  .sample-btn.active{border-color:var(--violet);background:rgba(124,92,255,.12)}
+  .sample-btn .s-title{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .synthetic-tag{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#fbbf24;border:1px solid rgba(251,191,36,.5);border-radius:999px;padding:3px 8px}
+  .sample-btn .s-desc{color:var(--app-muted);font-size:13.5px;line-height:1.5;margin-top:6px;font-weight:400}
+  .doc-box{margin-top:20px;border-top:1px solid var(--app-line);padding-top:18px;display:none}
+  .doc-box.show{display:block}
+  .doc-name{font-weight:700;font-size:16px;line-height:1.35;word-break:break-word}
+  .doc-kind{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--app-muted);margin-top:4px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+  .stat{background:rgba(11,11,24,.55);border:1px solid var(--app-line);border-radius:14px;padding:14px 10px;text-align:center}
+  .stat .num{font-size:28px;font-weight:700;letter-spacing:-.02em;color:#fff;line-height:1}
+  .stat .lab{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--app-muted);margin-top:7px}
+  .ask-row{display:flex;gap:10px}
+  .ask-row input{flex:1;min-width:0;background:rgba(11,11,24,.6);border:1px solid #3d3d55;border-radius:999px;color:var(--app-ink);font-family:inherit;font-size:16px;padding:14px 18px;min-height:52px;outline:none}
+  .ask-row input:focus{border-color:var(--violet)}
+  .ask-row input::placeholder{color:#6b6b82}
+  @media (max-width:520px){.ask-row{flex-direction:column}.ask-row .btn{width:100%}}
+  .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  .chip{border:1px solid #3d3d55;background:rgba(11,11,24,.5);color:var(--app-muted);border-radius:999px;padding:10px 15px;font-size:13.5px;font-weight:600;text-align:left;line-height:1.35}
+  .chip:hover{border-color:var(--violet);color:var(--app-ink)}
+  button:focus-visible,input:focus-visible{outline:2px solid var(--violet);outline-offset:2px}
+  .chips-label{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--app-muted);margin:20px 0 0}
+  .results{margin-top:20px}
+  .results-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .results-head h3{margin:0;font-size:18px;font-weight:700}
+  .results-head .meta{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--app-muted);letter-spacing:.06em}
+  .empty{border:1px dashed #3d3d55;border-radius:16px;padding:34px 22px;text-align:center;color:var(--app-muted);line-height:1.6}
+  .empty .big{font-size:20px;font-weight:700;color:var(--app-ink);margin-bottom:6px}
+  .not-found{border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.07);border-radius:16px;padding:24px}
+  .not-found .big{font-size:22px;font-weight:700;color:#f87171;margin-bottom:8px}
+  .not-found p{margin:0;color:var(--app-muted);line-height:1.6;font-size:15px}
+  .passage{background:rgba(11,11,24,.55);border:1px solid var(--app-line);border-radius:16px;padding:20px;margin-bottom:14px}
+  .passage-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .cite{font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:700;letter-spacing:.05em;color:#fff;background:var(--violet);border-radius:8px;padding:5px 10px}
+  .cite.page{background:transparent;color:#a5b4fc;border:1px solid rgba(165,180,252,.5)}
+  .match{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--app-muted);letter-spacing:.08em;text-transform:uppercase}
+  .match b{color:var(--app-muted)}
+  .passage blockquote{margin:0;font-size:16.5px;line-height:1.68;font-weight:400;color:#e6e6f0}
+  .passage mark{background:rgba(124,92,255,.35);color:#fff;border-radius:3px;padding:0 2px}
+  .verbatim-note{font-size:12.5px;color:var(--app-muted);margin-top:14px;line-height:1.5}
+  .clauses{margin-top:18px}
+  .clause-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:16px}
+  @media (max-width:520px){.clause-list{grid-template-columns:1fr}}
+  .clause{background:rgba(11,11,24,.5);border:1px solid var(--app-line);border-radius:14px;padding:16px;text-align:left;color:var(--app-ink);width:100%}
+  .clause:hover{border-color:#4a4a66}
+  .clause .c-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .clause .c-title{font-weight:700;font-size:14.5px;line-height:1.4}
+  .clause .c-page{font-family:"JetBrains Mono",monospace;font-size:11px;color:#a5b4fc;flex:none}
+  .clause .c-excerpt{color:var(--app-muted);font-size:13.5px;line-height:1.55;margin-top:8px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .clause.open .c-excerpt{display:block;-webkit-line-clamp:unset}
+  .clause .c-toggle{font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--violet);margin-top:10px}
+
+  /* light sections */
+  section.light{padding:88px 0;text-align:center}
+  .values{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;max-width:900px;margin:48px auto 0;text-align:left}
+  @media (max-width:820px){.values{grid-template-columns:1fr}}
+  .value{border-top:1px solid var(--line2);padding-top:20px}
+  .value h3{margin:0 0 8px;font-size:19px;font-weight:700}
+  .value p{margin:0;color:var(--muted);font-size:15.5px;line-height:1.6}
+  .how-section{background:var(--lilac);padding:88px 0}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;max-width:960px;margin:48px auto 0;padding:0 20px}
+  @media (max-width:820px){.how{grid-template-columns:1fr}}
+  .how .step{border-top:1px solid rgba(23,23,43,.25);padding-top:20px;text-align:left}
+  .how .n{font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:13px;font-weight:700;letter-spacing:.1em}
+  .how h3{margin:10px 0 8px;font-size:19px;font-weight:700}
+  .how p{margin:0;color:#3d3d55;font-size:15.5px;line-height:1.6}
+  footer{background:var(--dark);color:#fff;padding:56px 0 40px;text-align:center}
+  footer .foot-word{font-family:"Fraunces",Georgia,serif;font-size:44px;font-weight:500;margin:0 0 10px}
+  footer p{color:#a7a7bd;font-size:15px;line-height:1.6;max-width:520px;margin:0 auto}
+  footer .mono{font-size:11px;letter-spacing:.14em;color:#6b6b82;margin-top:22px;display:block}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="nav-float"><header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">§</div>
+      <div class="brand-name">ContractSense</div>
+    </div>
+    <a class="pill-btn white" href="#app">Try it</a>
+  </header></div>
+
+  <section class="hero">
+    <p class="hero-kicker">Upload a document &middot; Ask it anything</p>
+    <h1>Your contracts,<br><em>answered from the source.</em></h1>
+    <p class="hero-sub">Upload any legal document. Ask it a question. Get the exact passage it came from &mdash; or an honest &lsquo;not found&rsquo;.</p>
+    <div class="hero-ctas">
+      <a class="pill-btn violet" href="#app">Try it free</a>
+      <a class="pill-btn dark" href="#how-it-works" style="background:rgba(23,23,43,.08);color:var(--ink);border-color:var(--line2)">See how it works</a>
+    </div>
+    <div class="disclaimer" role="note">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+      <span><strong>Not legal advice &mdash; answers are extracts from your uploaded document only.</strong>
+      Always read the cited passage in context, and consult a qualified lawyer for decisions that matter.</span>
+    </div>
+  </section>
+
+  <div class="app-window" id="app">
+    <div class="app-chrome" aria-hidden="true"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="t">ContractSense &mdash; Document Q&amp;A</span></div>
+    <div class="app-body">
+  <div class="grid">
+    <!-- LEFT: document -->
+    <section class="card" aria-labelledby="doc-heading">
+      <p class="step-label"><b>Step 1</b> — Your document</p>
+      <h2 id="doc-heading">Upload a PDF</h2>
+      <p class="hint">Text is extracted locally with pdf.js. No server, no account, no API key —
+        the file is never uploaded anywhere.</p>
+
+      <div class="dropzone" id="dropzone">
+        <div class="dz-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+        </div>
+        <p>Drag &amp; drop your PDF here</p>
+        <p class="dz-small">Contracts, leases, policies, terms — up to 25 MB</p>
+        <button class="btn btn-lime" id="pick-btn" type="button">Choose a PDF file</button>
+        <input class="sr-only" type="file" id="file-input" accept="application/pdf,.pdf" aria-label="PDF file input">
+      </div>
+      <div class="progress" id="progress" aria-hidden="true"><i id="progress-bar"></i></div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <div class="or-row">or try a sample</div>
+
+      <button class="sample-btn" id="sample-gdpr" type="button">
+        <span class="s-title">Data Protection Regulation excerpt <span class="synthetic-tag">Synthetic sample</span></span>
+        <span class="s-desc">A short GDPR-style text written for this demo — breach notification, data subject rights, consent, retention. Not the real GDPR.</span>
+      </button>
+      <button class="sample-btn" id="sample-rental" type="button">
+        <span class="s-title">Residential Rental Agreement excerpt <span class="synthetic-tag">Synthetic sample</span></span>
+        <span class="s-desc">A fictional Berlin apartment lease written for this demo — rent, deposit, notice period, pets, subletting.</span>
+      </button>
+
+      <div class="doc-box" id="doc-box">
+        <div class="doc-name" id="doc-name"></div>
+        <div class="doc-kind" id="doc-kind"></div>
+        <div class="stats">
+          <div class="stat"><div class="num" id="stat-pages">–</div><div class="lab">Pages</div></div>
+          <div class="stat"><div class="num" id="stat-clauses">–</div><div class="lab">Clauses</div></div>
+          <div class="stat"><div class="num" id="stat-words">–</div><div class="lab">Words</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: ask -->
+    <section class="card" aria-labelledby="ask-heading">
+      <p class="step-label"><b>Step 2</b> — Ask the document</p>
+      <h2 id="ask-heading">What do you want to know?</h2>
+      <p class="hint" id="ask-hint">Answers are the most relevant passages from the loaded document, quoted verbatim — never rewritten, never invented.</p>
+
+      <form class="ask-row" id="ask-form">
+        <label class="sr-only" for="question">Your question about the document</label>
+        <input id="question" type="text" placeholder="e.g. How much notice is needed to terminate?" autocomplete="off">
+        <button class="btn btn-lime" id="ask-btn" type="submit">Ask</button>
+      </form>
+
+      <p class="chips-label" id="chips-label">Try asking</p>
+      <div class="chips" id="chips"></div>
+
+      <div class="results" id="results" aria-live="polite"></div>
+    </section>
+  </div>
+
+  <!-- clause browser -->
+  <section class="card clauses" id="clauses-card" aria-labelledby="clauses-heading" hidden>
+    <p class="step-label">Inside the document</p>
+    <h2 id="clauses-heading">Clauses found</h2>
+    <p class="hint" style="margin-bottom:0">How ContractSense split the document. Tap any clause to read it in full.</p>
+    <div class="clause-list" id="clause-list"></div>
+  </section>
+
+    </div>
+  </div>
+
+  <section class="light" aria-label="Why ContractSense">
+    <p class="eyebrow">Why ContractSense</p>
+    <h2 class="sec">The document ends. <em>The proof should not.</em></h2>
+    <p class="sec-sub">ContractSense turns a document into a searchable record &mdash; every answer points back to the clause it came from.</p>
+    <div class="values">
+      <div class="value"><h3>Private</h3><p>Your document never leaves your computer. It is read in your browser, and closing the tab removes it.</p></div>
+      <div class="value"><h3>Cited</h3><p>Every answer links to the clause it came from &mdash; quoted verbatim, with the page number.</p></div>
+      <div class="value"><h3>Honest</h3><p>&ldquo;Not found&rdquo; when it isn&rsquo;t there. ContractSense quotes what the document says &mdash; it never guesses.</p></div>
+    </div>
+  </section>
+
+  <section class="how-section" id="how-it-works" aria-label="How it works">
+    <p class="eyebrow" style="text-align:center">How it works</p>
+    <h2 class="sec">From upload to <em>the passage you need.</em></h2>
+    <div class="how">
+    <div class="step">
+      <div class="n">01</div>
+      <h3>Your file stays yours</h3>
+      <p>The PDF is parsed in your browser tab with pdf.js. Nothing is sent to a server, stored, or shared — close the tab and it's gone.</p>
+    </div>
+    <div class="step">
+      <div class="n">02</div>
+      <h3>Structure, not soup</h3>
+      <p>The text is split on Article, § and numbered headings where they exist, so every answer can point to the exact clause and page it came from.</p>
+    </div>
+    <div class="step">
+      <div class="n">03</div>
+      <h3>Extracts, with receipts</h3>
+      <p>Questions are matched against the clauses with BM25 keyword retrieval. You get the verbatim passages — or an honest “not found in this document”.</p>
+    </div>
+    </div>
+  </section>
+
+  <footer>
+    <p class="foot-word">ContractSense</p>
+    <p>Document Q&amp;A that shows its sources. Upload a document, ask it anything &mdash; and see exactly where the answer came from.</p>
+    <span class="mono">RUNS 100% IN YOUR BROWSER &middot; NO SERVER &middot; NO API KEY &middot; NO TRACKING<br>NOT LEGAL ADVICE &mdash; ANSWERS ARE EXTRACTS FROM YOUR UPLOADED DOCUMENT ONLY</span>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= sample documents (synthetic) ================= */
+  var SAMPLES = {
+    gdpr: {
+      name: "Data Protection Regulation — excerpt",
+      kind: "Synthetic sample document · written for this demo",
+      questions: [
+        "How quickly must a personal data breach be notified?",
+        "When must a data protection officer be appointed?",
+        "Can consent be withdrawn at any time?"
+      ],
+      pages: [
+        [
+          "Article 1 — Purpose and scope",
+          "This Regulation lays down rules relating to the protection of natural persons with regard to the processing of personal data and rules relating to the free movement of personal data. It applies to the processing of personal data wholly or partly by automated means, and to processing other than by automated means where the personal data form part of a filing system. The protection of natural persons should be technology neutral and should not depend on the techniques used.",
+          "Article 2 — Principles relating to processing",
+          "Personal data shall be processed lawfully, fairly and in a transparent manner in relation to the data subject. Personal data shall be collected for specified, explicit and legitimate purposes and not further processed in a manner that is incompatible with those purposes. Personal data shall be adequate, relevant and limited to what is necessary in relation to the purposes for which they are processed. The controller shall be responsible for, and be able to demonstrate compliance with, these principles.",
+          "Article 3 — Conditions for consent",
+          "Where processing is based on consent, the controller shall be able to demonstrate that the data subject has consented to processing of their personal data. Consent shall be given by a clear affirmative act establishing a freely given, specific, informed and unambiguous indication of the data subject's agreement. The data subject shall have the right to withdraw consent at any time. Consent can be withdrawn at any time, and withdrawing consent shall be as easy as giving consent. The withdrawal of consent shall not affect the lawfulness of processing based on consent before its withdrawal.",
+          "Article 4 — Rights of the data subject",
+          "The data subject shall have the right to obtain from the controller confirmation as to whether or not personal data concerning them are being processed, and access to the personal data. The data subject shall have the right to obtain the rectification of inaccurate personal data and the erasure of personal data where the data are no longer necessary in relation to the purposes for which they were collected. The controller shall provide information on action taken on a request without undue delay and in any event within one month of receipt of the request. Where consent is withdrawn by the data subject, the data subject may request erasure of the personal data processed on the basis of that consent."
+        ].join("\n"),
+        [
+          "Article 5 — Personal data breach notification",
+          "In the case of a personal data breach, the controller shall without undue delay and, where feasible, not later than 72 hours after having become aware of it, notify the personal data breach to the competent supervisory authority. A personal data breach must be notified within 72 hours unless the breach is unlikely to result in a risk to the rights and freedoms of natural persons. Where the notification is not made within 72 hours, it shall be accompanied by reasons for the delay. The processor shall notify the controller without undue delay after becoming aware of a personal data breach.",
+          "Article 6 — Data protection officer",
+          "The controller and the processor shall designate a data protection officer in any case where the core activities of the controller or the processor consist of processing operations which require regular and systematic monitoring of data subjects on a large scale. A data protection officer must be appointed where the core activities involve large scale processing of special categories of personal data. The data protection officer shall be designated on the basis of professional qualities and expert knowledge of data protection law. The data protection officer shall directly report to the highest management level and shall not be dismissed or penalised for performing their tasks.",
+          "Article 7 — Storage limitation and retention",
+          "Personal data shall be kept in a form which permits identification of data subjects for no longer than is necessary for the purposes for which the personal data are processed. The retention period for each category of personal data shall be documented in the record of processing activities. Personal data that are no longer necessary shall be erased or anonymised without undue delay. Where consent has been withdrawn and there is no other legal ground for the processing, the personal data shall be erased within the retention period documented for that category. Longer retention is permitted only where the personal data will be processed solely for archiving purposes in the public interest.",
+          "Article 8 — Processors and sub-processors",
+          "Where processing is to be carried out on behalf of a controller, the controller shall use only processors providing sufficient guarantees to implement appropriate technical and organisational measures. The processor shall not engage another processor, a sub-processor, without prior specific or general written authorisation of the controller. The processor shall immediately inform the controller if, in its opinion, an instruction infringes this Regulation."
+        ].join("\n")
+      ]
+    },
+    rental: {
+      name: "Residential Rental Agreement — excerpt",
+      kind: "Synthetic sample document · written for this demo",
+      questions: [
+        "How much is the security deposit and when is it returned?",
+        "How much notice is needed to terminate the lease?",
+        "Are pets allowed in the apartment?"
+      ],
+      pages: [
+        [
+          "1. Rent and payment",
+          "The monthly rent for the apartment is EUR 1,250, payable in advance on the first working day of each month to the landlord's bank account. The rent includes the advance payment for operating costs but excludes heating and hot water, which are billed separately under Clause 7. If the tenant is more than fourteen days late with a rent payment, the landlord may charge default interest and a reminder fee of EUR 10 per reminder.",
+          "2. Security deposit",
+          "Before moving in, the tenant shall pay a security deposit equal to three months of net cold rent, amounting to EUR 3,375. The security deposit may be paid in three equal monthly instalments together with the first three rent payments. The landlord shall hold the security deposit in a separate account and shall return the deposit, together with any interest earned, within six months after the end of the tenancy, provided no outstanding claims exist against the tenant. The landlord may retain part of the deposit until the final utility bill has been issued.",
+          "3. Term and termination notice",
+          "The tenancy begins on 1 March and runs for an indefinite period. Either party may terminate the lease by giving three months written notice to terminate, effective at the end of a calendar month. Notice to terminate must be given in writing and must reach the other party no later than the third working day of the month from which the notice period runs. The tenant's right to terminate for good cause remains unaffected. After the tenancy ends and the apartment has been handed back, the security deposit shall be returned to the tenant in accordance with Clause 2.",
+          "4. Repairs and maintenance",
+          "The tenant shall keep the apartment in good condition and shall carry out minor repairs up to EUR 100 per individual case, limited to EUR 300 per year, at the tenant's own expense. Larger repairs and repairs to the heating system, plumbing and electrical installations are the responsibility of the landlord. The tenant must inform the landlord without delay of any damage, leaks or defects in the apartment."
+        ].join("\n"),
+        [
+          "5. Pets and smoking",
+          "Small pets such as fish, hamsters and budgerigars are allowed in the apartment without prior permission. Keeping a dog or a cat requires the prior written consent of the landlord; pets such as dogs are only allowed with that written consent, which shall not be unreasonably withheld. Smoking is not permitted inside the apartment, but is permitted on the balcony provided neighbours are not unreasonably disturbed.",
+          "6. Subletting",
+          "The tenant may not sublet the apartment, or parts of it, to third parties without the prior written consent of the landlord. Consent to sublet may be made conditional on a reasonable increase in rent where the subletting places additional wear on the apartment. Short-term letting of the apartment to tourists through online platforms is expressly prohibited.",
+          "7. Utilities and heating costs",
+          "The tenant shall pay a monthly advance of EUR 180 towards utilities and heating costs. Once a year, the landlord shall prepare a utility bill comparing the advances paid with the actual consumption of heating, hot water and operating costs. Any overpayment shall be refunded to the tenant, and any shortfall shall be paid by the tenant within thirty days of receiving the utility bill. An unpaid shortfall may be deducted from the security deposit before the deposit is returned to the tenant.",
+          "8. Entry by the landlord",
+          "The landlord may enter the apartment only with the tenant's prior agreement and after giving at least 48 hours notice, except in emergencies such as fire or flooding where immediate entry is necessary to prevent serious damage. Viewings for prospective tenants during the notice period shall be arranged at reasonable times and announced at least three days in advance."
+        ].join("\n")
+      ]
+    }
+  };
+
+  /* ================= state ================= */
+  var state = { name:"", kind:"", pages:0, clauses:[], index:null, questions:[] };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var dropzone=$("dropzone"), fileInput=$("file-input"), statusEl=$("status"),
+      progressEl=$("progress"), progressBar=$("progress-bar"),
+      resultsEl=$("results"), chipsEl=$("chips"), questionEl=$("question");
+
+  /* ================= text helpers ================= */
+  var STOP = {};
+  ("a an the and or of to in on for with by is are was were be been being shall will would can could may might must " +
+   "what when where which who whom whose why how do does did done have has had having this that these those it its " +
+   "i you he she we they me him her us them my your his our their as at from into under over per if then than so such " +
+   "any all each other more most much many about there here not no yes").split(" ").forEach(function(w){ STOP[w]=true; });
+
+  function stem(w){
+    if (w.length>4 && /ies$/.test(w)) w = w.slice(0,-3)+"y";
+    else if (w.length>5 && /ing$/.test(w)) w = w.slice(0,-3);
+    else if (w.length>4 && /ed$/.test(w)) w = w.slice(0,-2);
+    else if (w.length>4 && /es$/.test(w)) w = w.slice(0,-2);
+    else if (w.length>3 && /s$/.test(w) && !/ss$/.test(w)) w = w.slice(0,-1);
+    return w;
+  }
+  function tokenize(text){
+    var raw = String(text).toLowerCase().match(/[a-zà-ÿ0-9]+/g) || [];
+    var out = [];
+    for (var i=0;i<raw.length;i++){
+      var w = raw[i];
+      if (w.length<2 || STOP[w]) continue;
+      out.push(stem(w));
+    }
+    return out;
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function highlight(text, queryTerms){
+    var safe = escapeHtml(text);
+    if (!queryTerms.length) return safe;
+    var pattern = queryTerms.slice().sort(function(a,b){return b.length-a.length;})
+      .map(function(t){ return t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }).join("|");
+    try {
+      return safe.replace(new RegExp("\\b(" + pattern + ")\\w*", "gi"), "<mark>$&</mark>");
+    } catch(e){ return safe; }
+  }
+
+  /* ================= clause parsing ================= */
+  var HEADING_RE = /^(article|art\.|section|clause|paragraph|chapter|part|§)\s*[\divxlc]+(?:\.\d+)*\b[^\n]{0,90}$/i;
+  var NUMBERED_RE = /^\d+(?:\.\d+){0,3}\.?\s+[A-ZÄÖÜ][^\n]{2,80}$/;
+  var PARA_RE = /^§\s*\d+[a-z]?\b[^\n]{0,90}$/i;
+
+  function isHeading(line){
+    var t = line.trim();
+    if (!t || t.length>110) return false;
+    if (PARA_RE.test(t)) return true;
+    if (HEADING_RE.test(t) && t.split(/\s+/).length<=14) return true;
+    if (NUMBERED_RE.test(t) && !/[.;]$/.test(t) && t.split(/\s+/).length<=12) return true;
+    return false;
+  }
+
+  function chunkText(text, page, labelPrefix){
+    var chunks=[], size=800, overlap=120, start=0, n=1;
+    var clean = text.replace(/\s+/g," ").trim();
+    while (start < clean.length){
+      var end = Math.min(start+size, clean.length);
+      if (end < clean.length){
+        var cut = clean.lastIndexOf(". ", end);
+        if (cut > start+300) end = cut+1;
+      }
+      var piece = clean.slice(start,end).trim();
+      if (piece.length>40) chunks.push({ heading: labelPrefix+" "+n, page:page, text:piece });
+      if (end>=clean.length) break;
+      start = Math.max(end-overlap, start+1);
+      n++;
+    }
+    return chunks;
+  }
+
+  function parsePages(pages){
+    var clauses=[], current=null;
+    pages.forEach(function(pageText, pi){
+      var lines = String(pageText).split(/\n+/);
+      lines.forEach(function(line){
+        var t = line.trim();
+        if (!t) return;
+        if (isHeading(t)){
+          if (current && current.text.trim().length>30) clauses.push(current);
+          current = { heading:t.replace(/\s+/g," "), page:pi+1, text:"" };
+        } else if (current){
+          current.text += (current.text ? " " : "") + t;
+        } else {
+          current = { heading:"Introduction", page:pi+1, text:t };
+        }
+      });
+    });
+    if (current && current.text.trim().length>30) clauses.push(current);
+    clauses.forEach(function(c){ c.text = c.text.replace(/\s+/g," ").trim(); });
+
+    var totalChars = clauses.reduce(function(s,c){return s+c.text.length;},0);
+    /* Fallback: no usable structure -> overlapping chunks per page */
+    if (clauses.length<3 || (clauses.length && totalChars/clauses.length>2400)){
+      var chunked=[];
+      pages.forEach(function(pageText, pi){
+        chunked = chunked.concat(chunkText(pageText, pi+1, "Passage"));
+      });
+      if (chunked.length) return chunked;
+    }
+    /* Split over-long clauses, keeping their heading */
+    var out=[];
+    clauses.forEach(function(c){
+      if (c.text.length<=1600){ out.push(c); return; }
+      var parts = chunkText(c.text, c.page, c.heading+" — part");
+      parts.forEach(function(p){ p.heading = c.heading; out.push(p); });
+    });
+    return out;
+  }
+
+  /* ================= BM25 ================= */
+  function buildIndex(clauses){
+    var docs = clauses.map(function(c){ return tokenize(c.heading+" "+c.text); });
+    var df = {}, totalLen = 0;
+    docs.forEach(function(tokens){
+      totalLen += tokens.length;
+      var seen={};
+      tokens.forEach(function(t){ if(!seen[t]){ seen[t]=true; df[t]=(df[t]||0)+1; } });
+    });
+    return { docs:docs, df:df, avgdl: docs.length? totalLen/docs.length : 1, N: docs.length };
+  }
+
+  function search(query){
+    var qTokens = tokenize(query);
+    var distinct = [];
+    qTokens.forEach(function(t){ if(distinct.indexOf(t)===-1) distinct.push(t); });
+    if (!distinct.length || !state.index) return { terms:distinct, hits:[] };
+
+    var idx = state.index, k1=1.5, b=0.75, scored=[];
+    idx.docs.forEach(function(tokens, i){
+      var tf={};
+      tokens.forEach(function(t){ tf[t]=(tf[t]||0)+1; });
+      var score=0, matched=0;
+      distinct.forEach(function(term){
+        if (!tf[term]) return;
+        matched++;
+        var df = idx.df[term]||0;
+        var idf = Math.log(1 + (idx.N - df + 0.5)/(df + 0.5));
+        var denom = tf[term] + k1*(1 - b + b*(tokens.length/idx.avgdl));
+        score += idf * (tf[term]*(k1+1))/denom;
+      });
+      if (score>0) scored.push({ i:i, score:score, matched:matched });
+    });
+    scored.sort(function(a,b2){ return b2.score-a.score; });
+    if (!scored.length) return { terms:distinct, hits:[] };
+
+    /* Relevance gate: the best passage must actually cover the question.
+       A single shared generic word is not an answer. */
+    var top = scored[0];
+    var coverage = top.matched / distinct.length;
+    var minMatched = distinct.length>=4 ? 2 : 1;
+    if (top.matched < minMatched || coverage < 0.34) return { terms:distinct, hits:[] };
+
+    var hits = scored.slice(0,4);
+    return { terms:distinct, hits:hits, topScore:top.score };
+  }
+
+  /* ================= rendering ================= */
+  function setStatus(msg, kind){
+    statusEl.textContent = msg || "";
+    statusEl.className = "status" + (msg ? " show" : "") + (kind ? " "+kind : "");
+  }
+  function setProgress(pct){
+    if (pct==null){ progressEl.className="progress"; progressBar.style.width="0"; return; }
+    progressEl.className="progress show";
+    progressBar.style.width = Math.max(0,Math.min(100,pct))+"%";
+  }
+
+  function renderChips(){
+    chipsEl.innerHTML = "";
+    $("chips-label").style.display = state.questions.length ? "" : "none";
+    state.questions.forEach(function(q){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="chip"; btn.textContent=q;
+      btn.addEventListener("click", function(){ questionEl.value=q; ask(q); });
+      chipsEl.appendChild(btn);
+    });
+  }
+
+  function renderClauses(){
+    var card=$("clauses-card"), list=$("clause-list");
+    list.innerHTML="";
+    if (!state.clauses.length){ card.hidden=true; return; }
+    card.hidden=false;
+    state.clauses.forEach(function(c){
+      var btn=document.createElement("button");
+      btn.type="button"; btn.className="clause";
+      btn.innerHTML =
+        '<span class="c-head"><span class="c-title">'+escapeHtml(c.heading)+'</span>'+
+        '<span class="c-page">p. '+c.page+'</span></span>'+
+        '<span class="c-excerpt">'+escapeHtml(c.text)+'</span>'+
+        '<span class="c-toggle">Read full clause +</span>';
+      btn.addEventListener("click", function(){
+        var open = btn.classList.toggle("open");
+        btn.querySelector(".c-toggle").textContent = open ? "Show less −" : "Read full clause +";
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function loadDocument(name, kind, pages, questions){
+    /* Bug fix: switching documents clears the previous answer and question. */
+    questionEl.value = "";
+    var clauses = parsePages(pages);
+    var words = pages.join(" ").split(/\s+/).filter(Boolean).length;
+    state = { name:name, kind:kind, pages:pages.length, clauses:clauses,
+              index:buildIndex(clauses), questions:questions||[] };
+
+    $("doc-name").textContent = name;
+    $("doc-kind").textContent = kind;
+    $("stat-pages").textContent = pages.length;
+    $("stat-clauses").textContent = clauses.length;
+    $("stat-words").textContent = words.toLocaleString("en-GB");
+    $("doc-box").className = "doc-box show";
+    renderChips();
+    renderClauses();
+    resultsEl.innerHTML =
+      '<div class="empty"><div class="big">Document ready.</div>'+
+      'Ask a question above'+(state.questions.length?' — or tap one of the sample questions':'')+
+      ' — and ContractSense will quote the passages that answer it.</div>';
+  }
+
+  function ask(query){
+    query = (query||"").trim();
+    if (!query) return;
+    if (!state.clauses.length){
+      resultsEl.innerHTML = '<div class="empty"><div class="big">No document loaded yet.</div>'+
+        'Upload a PDF or pick a sample document first, then ask your question.</div>';
+      return;
+    }
+    var result = search(query);
+    var rawTerms = (query.toLowerCase().match(/[a-zà-ÿ0-9]+/g)||[])
+      .filter(function(w){ return w.length>=3 && !STOP[w]; });
+
+    if (!result.hits.length){
+      resultsEl.innerHTML =
+        '<div class="results-head"><h3>Answer</h3><span class="meta">'+escapeHtml(state.name)+'</span></div>'+
+        '<div class="not-found"><div class="big">Not found in this document</div>'+
+        '<p>No passage in “'+escapeHtml(state.name)+'” is relevant to “'+escapeHtml(query)+'”. '+
+        'ContractSense only quotes what the document actually says, so it won’t guess. '+
+        'Try rephrasing with words the document itself uses, or check the clause list below.</p></div>';
+      return;
+    }
+
+    var html = '<div class="results-head"><h3>From the document</h3>'+
+      '<span class="meta">'+result.hits.length+' passage'+(result.hits.length===1?'':'s')+
+      ' · quoted verbatim · '+escapeHtml(state.name)+'</span></div>';
+
+    result.hits.forEach(function(hit, rank){
+      var c = state.clauses[hit.i];
+      var rel = hit.score / result.topScore;
+      var label = rel>=0.75 ? "Strong match" : (rel>=0.4 ? "Good match" : "Related passage");
+      html += '<article class="passage"><div class="passage-top">'+
+        '<span class="cite">'+escapeHtml(c.heading)+'</span>'+
+        '<span class="cite page">Page '+c.page+'</span>'+
+        '<span class="match"><b>'+label+'</b> · #'+(rank+1)+'</span></div>'+
+        '<blockquote>'+highlight(c.text, rawTerms)+'</blockquote></article>';
+    });
+    html += '<p class="verbatim-note">Passages are quoted exactly as they appear in the document, '+
+      'with your search terms highlighted. Read the full clause in context before acting on it — '+
+      'this is not legal advice.</p>';
+    resultsEl.innerHTML = html;
+    resultsEl.scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+
+  /* ================= PDF upload ================= */
+  function handleFile(file){
+    if (!file) return;
+    var isPdf = file.type==="application/pdf" || /\.pdf$/i.test(file.name);
+    if (!isPdf){
+      setStatus("That file isn't a PDF. Please choose a PDF document.", "error");
+      return;
+    }
+    if (file.size > 25*1024*1024){
+      setStatus("That PDF is larger than 25 MB. Please try a smaller file.", "error");
+      return;
+    }
+    if (typeof pdfjsLib === "undefined"){
+      setStatus("The PDF reader couldn't load (check your connection and reload). The sample documents below still work.", "error");
+      return;
+    }
+    setStatus("Reading “"+file.name+"” in your browser…");
+    setProgress(5);
+
+    file.arrayBuffer().then(function(buf){
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      return pdfjsLib.getDocument({ data: buf }).promise;
+    }).then(function(pdf){
+      var pages=[], chain=Promise.resolve();
+      var total=pdf.numPages;
+      var extractPage=function(n){
+        return pdf.getPage(n).then(function(page){
+          return page.getTextContent();
+        }).then(function(content){
+          /* Rebuild lines from text items using their y-position */
+          var lines=[], currentY=null, current="";
+          content.items.forEach(function(item){
+            var y = item.transform ? Math.round(item.transform[5]) : null;
+            if (currentY!==null && y!==null && Math.abs(y-currentY)>2){
+              lines.push(current); current="";
+            }
+            current += item.str + (item.hasEOL ? "" : " ");
+            if (item.hasEOL){ lines.push(current); current=""; }
+            currentY = y;
+          });
+          if (current.trim()) lines.push(current);
+          pages[n-1] = lines.join("\n");
+          setProgress(5 + Math.round((n/total)*90));
+          setStatus("Reading page "+n+" of "+total+"…");
+        });
+      };
+      for (var n=1;n<=total;n++){
+        (function(pageNum){ chain = chain.then(function(){ return extractPage(pageNum); }); })(n);
+      }
+      return chain.then(function(){ return pages; });
+    }).then(function(pages){
+      var text = pages.join(" ").trim();
+      setProgress(null);
+      if (text.length < 80){
+        setStatus("No readable text found in that PDF — it may be a scanned image. "+
+          "ContractSense needs a text-based PDF (one where you can select the text).", "error");
+        return;
+      }
+      document.querySelectorAll(".sample-btn").forEach(function(b){ b.classList.remove("active"); });
+      loadDocument(file.name.replace(/\.pdf$/i,""), "Your uploaded PDF · processed locally, never uploaded", pages, []);
+      setStatus("Done — “"+file.name+"” is loaded and indexed in this tab only. Ask it a question.", "ok");
+      questionEl.focus();
+    }).catch(function(err){
+      setProgress(null);
+      var msg = (err && err.name==="PasswordException")
+        ? "That PDF is password-protected, so it can't be read here. Please upload an unprotected copy."
+        : "That PDF couldn't be read. It may be corrupted or in an unsupported format — please try another file.";
+      setStatus(msg, "error");
+    });
+  }
+
+  $("pick-btn").addEventListener("click", function(){ fileInput.click(); });
+  fileInput.addEventListener("change", function(){
+    handleFile(fileInput.files && fileInput.files[0]);
+    fileInput.value="";
+  });
+  ["dragenter","dragover"].forEach(function(ev){
+    dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    dropzone.addEventListener(ev, function(e){ e.preventDefault(); dropzone.classList.remove("drag"); });
+  });
+  dropzone.addEventListener("drop", function(e){
+    var files = e.dataTransfer && e.dataTransfer.files;
+    handleFile(files && files[0]);
+  });
+  /* Prevent the browser navigating away if a file is dropped outside the zone */
+  ["dragover","drop"].forEach(function(ev){
+    document.addEventListener(ev, function(e){ e.preventDefault(); });
+  });
+
+  /* ================= samples + ask ================= */
+  function loadSample(key){
+    var s = SAMPLES[key];
+    document.querySelectorAll(".sample-btn").forEach(function(b){ b.classList.remove("active"); });
+    $("sample-"+key).classList.add("active");
+    setStatus("");
+    loadDocument(s.name, s.kind, s.pages, s.questions);
+  }
+  $("sample-gdpr").addEventListener("click", function(){ loadSample("gdpr"); });
+  $("sample-rental").addEventListener("click", function(){ loadSample("rental"); });
+
+  $("ask-form").addEventListener("submit", function(e){
+    e.preventDefault();
+    ask(questionEl.value);
+  });
+
+  /* Start with the GDPR-style sample loaded so it works immediately */
+  loadSample("gdpr");
+})();
+</script>
+</body>
+</html>
